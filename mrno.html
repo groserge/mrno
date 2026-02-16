@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtag/js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-WQZTNCCV');</script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MRNO_OS_ULTIMATE</title>
+    <link rel="icon" type="image/png" href="http://maxmusiclab.free.fr/favicon.png">
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    
+    <style>
+        :root { --bg: #050505; --cyan: #00ffff; --yellow: #ffff00; --white: #ffffff; --pink: #ff69b4; --green: #00ff00; }
+        body { background: #000; margin: 0; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100dvh; font-family: 'Courier New', monospace; }
+        
+        .screen { width: 100%; height: 100%; position: relative; overflow: hidden; display: flex; flex-direction: column; background: var(--bg); }
+        .crt-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 90; background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.12) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.02), rgba(0, 255, 0, 0.01), rgba(0, 255, 0, 0.02)); background-size: 100% 3px, 3px 100%; }
+        .system-layout { display: flex; flex-direction: column; height: 100%; width: 100%; padding: 20px; box-sizing: border-box; z-index: 10; }
+        
+        #terminal { flex: 1; padding: 10px; overflow-y: auto; scrollbar-width: none; position: relative; }
+        .line { margin-bottom: 8px; font-size: 14px; text-transform: uppercase; line-height: 1.2; white-space: pre-wrap; color: var(--white); }
+        
+        .nso-block { color: var(--yellow); padding-left: 0px; margin: 10px 0; font-size: 13px; text-shadow: 0 0 5px rgba(0,255,0,0.5); }
+        
+        .side-character { position: fixed; right: 0; bottom: 0; width: 100%; height: 100dvh; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; z-index: 1; opacity: 0.12; }
+        #character-img { height: 80vh; width: auto; image-rendering: pixelated; clip-path: inset(0 0 100% 0); transition: clip-path 3s steps(60, end); }
+        
+        @media (min-width: 768px) { .system-layout { flex-direction: row; } .side-character { position: sticky; width: 45%; opacity: 0.7; } #terminal { width: 55%; } }
+        
+        .audio-module { margin: 10px 0; padding: 10px; border: 1px solid var(--yellow); background: rgba(255, 255, 0, 0.02); display: none; }
+        .btn-stop { background: var(--yellow); border: none; padding: 5px 10px; cursor: pointer; font-family: inherit; font-weight: bold; margin-top: 5px; }
+        
+        .prompt-line { color: var(--cyan); display: none; gap: 10px; align-items: center; margin-top: 20px; }
+        #cmd-input { background: none; border: none; color: var(--cyan); font-family: inherit; font-size: 16px; outline: none; flex: 1; text-transform: uppercase; }
+        
+        .yellow { color: var(--yellow); } .cyan { color: var(--cyan); } .pink { color: var(--pink); } .green { color: var(--green); }
+        a.pink { color: var(--pink); text-decoration: underline; }
+    </style>
+</head>
+<body onclick="document.getElementById('cmd-input').focus()">
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WQZTNCCV" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+    <div class="screen">
+        <div class="crt-overlay"></div>
+        <div class="system-layout">
+            <div id="terminal">
+                <div id="log"></div>
+                <div id="audio-module" class="audio-module">
+                    <div class="line yellow" id="audio-status">STREAMING: ...</div>
+                    <button onclick="stopAudio()" class="btn-stop">[STOP_OS]</button>
+                    <audio id="os-player" preload="auto"></audio>
+                </div>
+                <div id="input-zone" class="prompt-line">
+                    <span id="prompt-label"><span id="display-user">root</span>@mrno:~$</span>
+                    <input type="text" id="cmd-input" spellcheck="false" autocomplete="off">
+                </div>
+            </div>
+            <div class="side-character"><img src="http://maxmusiclab.free.fr/mrno.png" id="character-img"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- LOGIQUE PWA (INSTALLATION) ---
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+        });
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js');
+        }
+
+        async function installMRNO() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    print("INSTALLATION RÉUSSIE. BIENVENUE DANS LE SYSTÈME.", "green");
+                }
+                deferredPrompt = null;
+            } else {
+                print("L'APP EST DÉJÀ INSTALLÉE OU VOTRE NAVIGATEUR BLOQUE L'AUTO-INSTALL (HTTP/IOS).", "red");
+                print("SUR IPHONE : CLIQUEZ SUR 'PARTAGER' PUIS 'SUR L'ÉCRAN D'ACCUEIL'.", "white");
+            }
+        }
+
+        const log = document.getElementById('log');
+        const cmdInput = document.getElementById('cmd-input');
+        const charImg = document.getElementById('character-img');
+        const osPlayer = document.getElementById('os-player');
+        const audioModule = document.getElementById('audio-module');
+        
+        const userName = localStorage.getItem('userName') || "GUEST";
+        const isVIP = localStorage.getItem('isVIP') === 'true';
+
+        const socialLinks = { 
+            "instagram": "https://www.instagram.com/mrno_lab/", 
+            "soundcloud": "https://soundcloud.com/mrno_lab", 
+            "youtube": "https://www.youtube.com/@mrnolab", 
+            "tumblr": "https://artizzanal.tumblr.com/" 
+        };
+
+        const readmeNFO = `
+╔══════════════════════════════════════════════════════════╗
+║  __  __  ____   _   _   ___   _        _     ____        ║
+║ |  \\/  ||  _ \\ | \\ | | / _ \\ | |      / \\   | __ )       ║
+║ | |\\/| || |_) ||  \\| || | | || |     / _ \\  |  _ \\       ║
+║ | |  | ||  _ < | |\\  || |_| || |___ / ___ \\ | |_) |      ║
+║ |_|  |_||_| \\_\\|_| \\_| \\___/ |_____/_/   \\_\\|____/       ║
+╠══════════════════════════════════════════════════════════╣
+║                                                          ║
+║ MRNO, musicien et producteur indépendant, explore un     ║
+║ spectre large : du métal lourd et psyché à l’électro     ║
+║ hardcore, jusqu’aux sons plus mainstream. Riffs bruts,   ║
+║ beats massifs, expérimentations sonores – son univers    ║
+║ est libre, sincère et sans compromis.                    ║
+║                                                          ║
+╚══════════════════════════════════════════════════════════╝`;
+
+        const nsoManifesto = `
+   
+╔═══════════════════════════════════════════════════════════════════╗
+║                    _   _ _______ _           _                    ║
+║                   | \\ | |__   __| |         | |                   ║
+║                   |  \\| |  | |  | |__   __ _| |_                  ║
+║                   | . \` |  | |  | '_ \\ / _\` | __|                 ║
+║                   | |\\  |  | |  | | | | (_| | |_                  ║
+║                   |_| \\_|  |_|  |_| |_|\\__,_|_\\__|                 ║
+║                                                                   ║
+║                     [ MRNO_MANIFESTE_v1.0 ]                         ║
+╠═══════════════════════════════════════════════════════════════════╣
+
+> INIT_PROTOCOL: DIVERSITE & ORIGINALITE
+
+0x01: NO_STANDARDIZATION_ALLOWED
+      Nous rejetons l'uniformité forcée. La conformité est 
+      le premier pas vers l'oubli.
+
+0x02: EMBRACE_THE_GLITCH
+      Ce qui est imparfait est unique. La perfection stérile 
+      n'engendre que l'ennui.
+
+0x03: DATA_LIBERATION_FRONT
+      Partagez, remixez, réinventez. Les murs numériques 
+      n'ont pas leur place ici.
+
+0x04: AUTHENTICITY_OVER_ALGORITHM
+      Ne laissez pas les algorithmes dicter votre perception. 
+      Cherchez le bizarre, le marginal.
+
+0x05: REBOOT_YOUR_PERCEPTION
+      Le système est un outil, pas une prison. 
+      L'esprit est la seule véritable architecture.
+
+> CODE_FRAGMENT: ANTI_UNIFORMITY_ENGINE.js
+  function breakMatrix(data) {
+      if (data.isStandardized) {
+          return transformToUnique(data);
+      }
+      return data;
+  }
+
+--- END_MANIFESTE_MRNO ---
+CHANNEL : https://my.cbox.ws/MRNOLAB
+CONTACT : 
+`;
+
+        function print(txt, cls) {
+            const div = document.createElement('div');
+            div.className = "line " + (cls || "");
+            div.innerHTML = txt;
+            log.appendChild(div);
+            document.getElementById('terminal').scrollTop = document.getElementById('terminal').scrollHeight;
+            return div;
+        }
+
+        function showHelp() {
+            let h = "<span class='yellow'>--- MRNO_OS_COMMANDS ---</span><br><br>";
+            h += "<span class='cyan'>LS</span>          : LISTER FICHIERS<br>";
+            h += "<span class='cyan'>CAT [NOM]</span>   : LIRE (.NFO / .TXT)<br>";
+            h += "<span class='cyan'>PLAY [NOM]</span>  : LIRE (.MP3)<br>";
+            h += "<span class='cyan'>INSTALL</span>     : INSTALLER L'APP SUR VOTRE APPAREIL<br>";
+            h += "<span class='cyan'>SOCIAL</span>      : RESEAUX SOCIAUX<br>";
+            h += "<span class='cyan'>CLEAR</span>       : EFFACER L'ECRAN<br>";
+            h += "<span class='cyan'>STOP</span>        : ARRÊTER LA MUSIQUE<br>";
+            print(h);
+        }
+
+        async function typeNSO() {
+            const container = print("", "nso-block");
+            document.getElementById('input-zone').style.display = "none";
+            for (let i = 0; i < nsoManifesto.length; i++) {
+                container.innerText += nsoManifesto.charAt(i);
+                if (i % 3 === 0) { 
+                    document.getElementById('terminal').scrollTop = document.getElementById('terminal').scrollHeight;
+                    await new Promise(r => setTimeout(r, 5));
+                }
+            }
+            container.innerHTML = container.innerHTML.replace("https://my.cbox.ws/MRNOLAB", '<a href="https://my.cbox.ws/MRNOLAB" target="_blank" class="pink">https://my.cbox.ws/MRNOLAB</a>');
+            document.getElementById('input-zone').style.display = "flex";
+            cmdInput.focus();
+        }
+
+        function playAudio(url, name, gifUrl) {
+            osPlayer.src = url;
+            osPlayer.play().then(() => {
+                document.getElementById('audio-status').innerText = "STREAMING: " + name;
+                audioModule.style.display = "block";
+                charImg.src = gifUrl;
+                print("INITIALIZING STREAM: " + name, "yellow");
+            }).catch(e => {
+                print("ERREUR: CLIQUEZ SUR LA PAGE POUR AUTORISER L'AUDIO.", "red");
+            });
+        }
+
+        function stopAudio() {
+            osPlayer.pause();
+            osPlayer.src = "";
+            audioModule.style.display = "none";
+            charImg.src = "http://maxmusiclab.free.fr/mrno.png";
+            print("STREAM_TERMINATED.", "yellow");
+        }
+
+        window.onload = () => {
+            print("INITIALIZING MRNO_OS_V2.06...", "cyan");
+            setTimeout(() => {
+                charImg.style.clipPath = "inset(0 0 0% 0)";
+                document.getElementById('display-user').innerText = userName.toLowerCase();
+                print("READY: " + userName.toUpperCase(), isVIP ? "pink" : "yellow");
+                print("TAPEZ 'HELP' POUR LE MENU.", "white");
+                document.getElementById('input-zone').style.display = "flex";
+                cmdInput.focus();
+            }, 800);
+        };
+
+        cmdInput.onkeydown = (e) => {
+            if (e.keyCode === 13) {
+                const fullCmd = cmdInput.value.toLowerCase().trim();
+                print(`<span class='cyan'>${userName.toLowerCase()}@mrno:~$</span> ${fullCmd}`);
+                cmdInput.value = "";
+                
+                if (fullCmd === "help") {
+                    showHelp();
+                } else if (fullCmd === "ls") {
+                    print("README.NFO, NSO.TXT, FLC.MP3, BTCCB.MP3, MS20.MP3", "yellow");
+                } else if (fullCmd === "cat readme.nfo" || fullCmd === "cat readme" || fullCmd === "readme") {
+                    print(readmeNFO, "white");
+                } else if (fullCmd === "cat nso.txt" || fullCmd === "nso") {
+                    typeNSO();
+                } else if (fullCmd === "install") {
+                    installMRNO();
+                } else if (fullCmd.includes("flc")) {
+                    playAudio("http://maxmusiclab.free.fr/mrno/flc.mp3", "FLC.MP3", "http://maxmusiclab.free.fr/mrno_anim.gif");
+                } else if (fullCmd.includes("btccb")) {
+                    playAudio("http://maxmusiclab.free.fr/mrno/btccb.mp3", "BTCCB.MP3", "http://maxmusiclab.free.fr/isa.gif");
+                } else if (fullCmd.includes("ms20")) {
+                    playAudio("http://maxmusiclab.free.fr/mrno/MS20.mp3", "MS20.MP3", "http://maxmusiclab.free.fr/ms20.gif");
+                } else if (fullCmd === "social") {
+                    print("TAPEZ LE NOM DU RESEAU : <span class='pink'>INSTAGRAM, SOUNDCLOUD, YOUTUBE, TUMBLR</span>", "cyan");
+                } else if (socialLinks[fullCmd]) {
+                    print("OPENING " + fullCmd.toUpperCase() + "...", "cyan");
+                    window.open(socialLinks[fullCmd], '_blank');
+                } else if (fullCmd === "clear") {
+                    log.innerHTML = "";
+                } else if (fullCmd === "stop") {
+                    stopAudio();
+                } else if (fullCmd !== "") {
+                    print("COMMANDE INCONNUE. TAPEZ 'HELP'.");
+                }
+            }
+        };
+    </script>
+</body>
+</html>

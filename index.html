@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtag/js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-WQZTNCCV');</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>max_ARCHITECT_INIT</title>
+    <link rel="icon" type="image/png" href="http://maxmusiclab.free.fr/favicon.png">
+
+    <style>
+        :root { --bg: #000000; --cyan: #00ffff; --yellow: #ffff00; --white: #e0e0e0; --pink: #ff69b4; }
+        html, body { background-color: #000; margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden; display: flex; justify-content: center; align-items: center; font-family: 'Courier New', monospace; }
+
+        /* EFFET CRT GLOBAL */
+        .crt-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            background-size: 100% 3px, 3px 100%;
+            z-index: 1000;
+            pointer-events: none;
+            display: none;
+        }
+        .is-visible .crt-overlay { display: block; animation: flicker 0.15s infinite; }
+        @keyframes flicker { 0% { opacity: 0.9; } 50% { opacity: 1; } 100% { opacity: 0.95; } }
+
+        /* IMAGE DE FOND & ZOOM */
+        #pc-intro-container { position: absolute; width: 100%; height: 100%; z-index: 1; overflow: hidden; }
+        #pc-image { width: 100%; height: 100%; background: url('http://maxmusiclab.free.fr/bureau.jpg') no-repeat center center; background-size: cover; transition: transform 4s cubic-bezier(0.4, 0, 0.2, 1), filter 3s ease; }
+        .zoom-active #pc-image { transform: scale(3.5); filter: blur(10px) brightness(0.3); }
+
+        /* CONTENEUR DE TEXTE (SANS CONTOUR) */
+        .crt-monitor { 
+            position: relative; 
+            width: 90%; max-width: 800px; 
+            z-index: 10; display: flex; flex-direction: column; 
+            opacity: 0; transition: opacity 2s ease;
+        }
+        .is-visible .crt-monitor { opacity: 1; }
+
+        #terminal-content { width: 100%; padding: 20px; }
+        .line { margin-bottom: 10px; font-size: 16px; text-transform: uppercase; color: var(--white); text-shadow: 0 0 5px rgba(255,255,255,0.5); }
+        .pink { color: var(--pink); text-shadow: 0 0 8px var(--pink); }
+        .yellow { color: var(--yellow); text-shadow: 0 0 8px var(--yellow); }
+        .red { color: #ff0000; text-shadow: 0 0 8px #ff0000; }
+        
+        .prompt-line { color: var(--cyan); margin-top: 25px; display: flex; flex-wrap: wrap; align-items: center; text-shadow: 0 0 5px var(--cyan); }
+        input#user-input { background: none; border: none; color: var(--yellow); outline: none; font-family: inherit; font-size: 18px; text-transform: uppercase; width: 100%; max-width: 300px; caret-color: var(--yellow); margin-left: 10px; }
+
+        /* BARRE DE PROGRESSION */
+        #progress-container { margin-top: 20px; display: none; width: 100%; max-width: 400px; }
+        #progress-bar-bg { width: 100%; height: 2px; background: #222; }
+        #progress-bar { width: 0%; height: 100%; background: var(--yellow); transition: width 0.1s; box-shadow: 0 0 10px var(--yellow); }
+        
+        #enter-btn { 
+            display: none; margin-top: 30px; padding: 10px 25px; 
+            background: none; color: var(--yellow); border: 1px solid var(--yellow); 
+            font-family: inherit; font-size: 14px; text-transform: uppercase; cursor: pointer;
+            transition: all 0.3s;
+        }
+        #enter-btn:hover { background: var(--yellow); color: #000; box-shadow: 0 0 20px var(--yellow); }
+
+        #system-iframe { display: none; border: none; background: #000; z-index: 2000; position: fixed; top: 0; left: 0; width: 100vw; height: 100dvh; }
+    </style>
+
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body onclick="document.getElementById('user-input').focus()">
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WQZTNCCV" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+    <div class="crt-overlay"></div>
+    <div id="pc-intro-container"><div id="pc-image"></div></div>
+    
+    <div class="crt-monitor" id="main-monitor">
+        <div id="terminal-content">
+            <div id="log"></div>
+            <div id="input-area" style="display:none;" class="prompt-line">
+                <span>BONJOUR, COMMENT DOIS-JE T'APPELER ?</span>
+                <input type="text" id="user-input" maxlength="15" autocomplete="off" spellcheck="false" autofocus>
+            </div>
+            <div id="progress-container">
+                <div id="progress-bar-bg"><div id="progress-bar"></div></div>
+            </div>
+            <button id="enter-btn" onclick="launchSystem()">[ ACCÉDER AU SYSTÈME ]</button>
+        </div>
+    </div>
+
+    <iframe id="system-iframe" src="about:blank"></iframe>
+
+    <script>
+        const log = document.getElementById('log');
+        const userInput = document.getElementById('user-input');
+        const iframe = document.getElementById('system-iframe');
+        
+        const vipList = ["LEA", "CHLOE", "CHERIE", "AMOUR", "MAMAN","ELSA","ISA","ALICE","EMMANUELLE","JULIE","SOPHIE","OLIVIA"];
+        const badWords = ["MERDE", "CON", "SALOPE", "PUTAIN", "BITE", "CUL"];
+
+        function print(txt, cls = "") { 
+            const div = document.createElement('div'); 
+            div.className = "line " + cls; 
+            div.innerHTML = txt; 
+            log.appendChild(div); 
+        }
+
+        window.onload = () => {
+            setTimeout(() => {
+                document.body.classList.add('zoom-active');
+                setTimeout(() => { 
+                    document.body.classList.add('is-visible'); 
+                    startBootSequence(); 
+                }, 1800);
+            }, 500);
+        };
+
+        async function startBootSequence() {
+            print("MRNO OS V.2.06", "dim");
+            await new Promise(r => setTimeout(r, 800));
+            print("INITIALIZING ENCRYPTED INTERFACE...");
+            await new Promise(r => setTimeout(r, 600));
+            document.getElementById('input-area').style.display = "flex";
+            userInput.focus();
+            
+            userInput.onkeydown = async (e) => {
+                if (e.key === "Enter") {
+                    let name = userInput.value.trim().toUpperCase();
+                    if (badWords.includes(name)) { 
+                        print("ACCÈS REFUSÉ", "red"); 
+                        userInput.value = ""; 
+                        return; 
+                    }
+                    
+                    localStorage.setItem('userName', name || "GUEST");
+                    document.getElementById('input-area').style.display = "none";
+                    
+                    if (vipList.includes(name)) {
+                        print("💖 IDENTITÉ VIP RECONNUE", "pink");
+                        localStorage.setItem('isVIP', 'true');
+                    } else {
+                        print("> SESSION : " + (name || "GUEST"), "yellow");
+                        localStorage.setItem('isVIP', 'false');
+                    }
+                    
+                    document.getElementById('progress-container').style.display = "block";
+                    const bar = document.getElementById('progress-bar');
+                    for(let i=0; i<=100; i+=10) { 
+                        bar.style.width = i + "%"; 
+                        await new Promise(r => setTimeout(r, 80)); 
+                    }
+                    document.getElementById('enter-btn').style.display = "block";
+                }
+            };
+        };
+
+        function launchSystem() {
+            iframe.src = "http://maxmusiclab.free.fr/mrno.html";
+            iframe.style.display = "block";
+        }
+    </script>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js')
+      .then(() => console.log("MRNO OS : Mode App activé"));
+  }
+</script>
+</body>
+</html>
